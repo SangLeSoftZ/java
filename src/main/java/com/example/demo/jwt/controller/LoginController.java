@@ -1,87 +1,102 @@
 package com.example.demo.jwt.controller;
 
-import com.example.demo.jwt.JwtUtil;
-import com.example.demo.jwt.dto.LoginRequest;
-import com.example.demo.jwt.dto.LoginResponse;
-import com.example.demo.jwt.entity.User;
-import com.example.demo.jwt.service.UserService;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.demo.jwt.JwtUtil;
+import com.example.demo.jwt.dto.LoginRequest;
+import com.example.demo.jwt.dto.LoginResponse;
+import com.example.demo.jwt.dto.RegisterRequest;
+import com.example.demo.jwt.entity.User;
+import com.example.demo.jwt.service.UserService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
+@Tag(name = "Auth API", description = "Đăng ký và đăng nhập")
 @RestController
 @RequestMapping("/api/auth")
 public class LoginController {
 
-    private final JwtUtil jwtUtil;
+    private final JwtUtil     jwtUtil;
     private final UserService userService;
 
     public LoginController(JwtUtil jwtUtil, UserService userService) {
-        this.jwtUtil = jwtUtil;
+        this.jwtUtil     = jwtUtil;
         this.userService = userService;
     }
 
-    /**
-     * POST /api/auth/login
-     *
-     * Request body:  { "username": "admin", "password": "123456" }
-     *
-     * Response 200:  { "id": 1, "username": "admin", "email": "admin@softz.com",
-     *                  "role": "ADMIN", "active": true, "token": "eyJ..." }
-     * Response 401:  { "error": "Sai username hoặc password" }
-     * Response 403:  { "error": "Tài khoản đã bị khóa" }
-     */
+    // ── POST /api/auth/login ──────────────────────────────────────────
+    // Body:  { "username": "admin", "password": "123456" }
+    // 200:   { "id", "username", "email", "role", "active", "token" }
+    // 400:   validation lỗi
+    // 401:   sai username hoặc password
+    // 403:   tài khoản bị khóa
+
+    @Operation(summary = "Đăng nhập", description = "Trả về JWT token nếu đúng username/password")
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
 
-        System.out.println("=== LOGIN DEBUG ===");
-        System.out.println("Username: [" + request.getUsername() + "]");
-        System.out.println("Password: [" + request.getPassword() + "]");
-
-        // Bước 1: Tìm user theo username
         Optional<User> userOpt = userService.timTheoUsername(request.getUsername());
-        System.out.println("Tìm thấy user: " + userOpt.isPresent());
 
         if (userOpt.isEmpty()) {
-            return ResponseEntity.status(401)
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Sai username hoặc password"));
         }
 
         User user = userOpt.get();
 
-        // Bước 2: Kiểm tra active
         if (!user.getActive()) {
-            return ResponseEntity.status(403)
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("error", "Tài khoản đã bị khóa"));
         }
 
-        // Bước 3: Kiểm tra password BCrypt
-        boolean matKhauDung = userService.kiemTraPassword(
-                request.getPassword(),
-                user.getPassword()
-        );
-        System.out.println("Mật khẩu đúng: " + matKhauDung);
-        System.out.println("===================");
-
-        if (!matKhauDung) {
-            return ResponseEntity.status(401)
+        if (!userService.kiemTraPassword(request.getPassword(), user.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Sai username hoặc password"));
         }
 
-        // Bước 4: Tạo JWT và trả LoginResponse đầy đủ cho Flutter
         String token = jwtUtil.taoToken(user.getUsername(), user.getRole());
 
-        LoginResponse response = new LoginResponse(
+        return ResponseEntity.ok(new LoginResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
                 user.getRole(),
                 user.getActive(),
                 token
-        );
+        ));
+    }
 
-        return ResponseEntity.ok(response);
+    // ── POST /api/auth/register ───────────────────────────────────────
+    // Body:  { "username": "newuser", "password": "123456", "email": "..." }
+    // 201:   { "message", "id", "username", "email", "role" }
+    // 409:   username đã tồn tại
+
+    @Operation(summary = "Đăng ký tài khoản mới")
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+        try {
+            User saved = userService.dangKy(request);
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "message",  "Đăng ký thành công",
+                    "id",       saved.getId(),
+                    "username", saved.getUsername(),
+                    "email",    saved.getEmail() != null ? saved.getEmail() : "",
+                    "role",     saved.getRole()
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", e.getMessage()));
+        }
     }
 }

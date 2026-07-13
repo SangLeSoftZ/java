@@ -1,20 +1,19 @@
 package com.example.demo.jwt.service.impl;
 
-import com.example.demo.jwt.entity.User;
-import com.example.demo.jwt.repository.UserRepository;
-import com.example.demo.jwt.service.UserService;
+import java.util.Optional;
+
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
+import com.example.demo.jwt.dto.RegisterRequest;
+import com.example.demo.jwt.entity.User;
+import com.example.demo.jwt.repository.UserRepository;
+import com.example.demo.jwt.service.UserService;
 
 @Service
 public class UserServiceImpl implements UserService {
 
-    private final UserRepository userRepository;
-
-    // BCryptPasswordEncoder: dùng để hash và kiểm tra password
-    // Không inject làm Bean vì không có Spring Security full
+    private final UserRepository        userRepository;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public UserServiceImpl(UserRepository userRepository) {
@@ -28,7 +27,25 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean kiemTraPassword(String rawPassword, String hashedPassword) {
-        // trim() để loại bỏ ký tự \n hoặc khoảng trắng thừa
         return passwordEncoder.matches(rawPassword.trim(), hashedPassword.trim());
+    }
+
+    @Override
+    public User dangKy(RegisterRequest request) {
+        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            throw new IllegalArgumentException(
+                "Username '" + request.getUsername() + "' đã được sử dụng"
+            );
+        }
+
+        User user = User.builder()
+                .username(request.getUsername())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .email(request.getEmail())
+                .role("USER")
+                .active(true)
+                .build();
+
+        return userRepository.save(user);
     }
 }

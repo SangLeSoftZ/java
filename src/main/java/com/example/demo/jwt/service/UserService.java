@@ -1,14 +1,16 @@
 package com.example.demo.jwt.service;
 
-import com.example.demo.jwt.entity.User;
-
 import java.util.Optional;
+
+import com.example.demo.jwt.dto.RegisterRequest;
+import com.example.demo.jwt.entity.User;
 
 public interface UserService {
 
-    // Tìm user theo username
     Optional<User> timTheoUsername(String username);
 
-    // Kiểm tra password người dùng nhập có khớp hash trong DB không
     boolean kiemTraPassword(String rawPassword, String hashedPassword);
+
+    // Đăng ký user mới — ném IllegalArgumentException nếu username đã tồn tại
+    User dangKy(RegisterRequest request);
 }

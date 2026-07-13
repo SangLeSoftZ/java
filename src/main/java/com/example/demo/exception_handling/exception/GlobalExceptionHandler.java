@@ -74,10 +74,15 @@ public class GlobalExceptionHandler {
 
     // ===================== FALLBACK =====================
     // Bắt tất cả exception không xử lý ở trên → HTTP 500
+    // Bỏ qua path không phải /api/** (ví dụ /h2-console) → re-throw để Spring tự xử lý
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleGeneral(
             Exception ex,
-            HttpServletRequest request) {
+            HttpServletRequest request) throws Exception {
+
+        if (!request.getRequestURI().startsWith("/api")) {
+            throw ex;
+        }
 
         ApiError error = new ApiError(
                 500,
