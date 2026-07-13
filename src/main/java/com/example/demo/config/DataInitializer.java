@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-import com.example.demo.jwt.entity.User;
-import com.example.demo.jwt.repository.UserRepository;
+import com.example.demo.entity.User;
+import com.example.demo.repository.UserRepository;
 
 /**
  * Chỉ chạy khi profile "hoc".
@@ -26,28 +26,16 @@ public class DataInitializer {
                 String hash = encoder.encode("123456");
 
                 userRepository.save(User.builder()
-                        .username("admin")
-                        .password(hash)
-                        .email("admin@softz.com")
-                        .role("ADMIN")
-                        .active(true)
-                        .build());
+                        .username("admin").password(hash)
+                        .email("admin@softz.com").role("ADMIN").active(true).build());
 
                 userRepository.save(User.builder()
-                        .username("user1")
-                        .password(hash)
-                        .email("user1@softz.com")
-                        .role("USER")
-                        .active(true)
-                        .build());
+                        .username("user1").password(hash)
+                        .email("user1@softz.com").role("USER").active(true).build());
 
                 userRepository.save(User.builder()
-                        .username("manager")
-                        .password(hash)
-                        .email("manager@softz.com")
-                        .role("MANAGER")
-                        .active(true)
-                        .build());
+                        .username("manager").password(hash)
+                        .email("manager@softz.com").role("MANAGER").active(true).build());
 
                 System.out.println("=== DataInitializer: Đã seed 3 user mẫu ===");
             }

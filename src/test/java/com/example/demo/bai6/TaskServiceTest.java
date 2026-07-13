@@ -1,24 +1,29 @@
 package com.example.demo.bai6;
 
-import com.example.demo.exception_handling.dto.TaskDTO;
-import com.example.demo.exception_handling.entity.Task;
-import com.example.demo.exception_handling.exception.BusinessException;
-import com.example.demo.exception_handling.exception.ResourceNotFoundException;
-import com.example.demo.exception_handling.repository.TaskRepository;
-import com.example.demo.exception_handling.service.impl.TaskServiceImpl;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import com.example.demo.dto.TaskRequest;
+import com.example.demo.entity.Task;
+import com.example.demo.exception.BusinessException;
+import com.example.demo.exception.ResourceNotFoundException;
+import com.example.demo.repository.TaskRepository;
+import com.example.demo.service.impl.TaskServiceImpl;
 
 // @ExtendWith: kích hoạt Mockito trong JUnit 5 — không cần Spring context
 // → test chạy nhanh, không cần DB thật
@@ -118,7 +123,7 @@ class TaskServiceTest {
     @Test
     @DisplayName("create() → tiêu đề mới → lưu và trả task")
     void create_TieuDeMoi_TaoThanhCong() {
-        TaskDTO dto = new TaskDTO();
+        TaskRequest dto = new TaskRequest();
         dto.setTieuDe("Task mới");
         dto.setMoTa("Mô tả mới");
 
@@ -140,7 +145,7 @@ class TaskServiceTest {
     @Test
     @DisplayName("create() → tiêu đề trùng → ném BusinessException")
     void create_TieuDeTrung_NemBusinessException() {
-        TaskDTO dto = new TaskDTO();
+        TaskRequest dto = new TaskRequest();
         dto.setTieuDe("Học Spring Boot");
 
         when(taskRepository.existsByTieuDe("Học Spring Boot")).thenReturn(true);

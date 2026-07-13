@@ -9,11 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
     active   BOOLEAN      NOT NULL DEFAULT TRUE
 );
 
+-- BaiViet hợp nhất từ baiA + baiB — phân biệt bằng cột loai ('A' hoặc 'B')
 CREATE TABLE IF NOT EXISTS bai_viet (
     id       BIGINT AUTO_INCREMENT PRIMARY KEY,
     tieu_de  VARCHAR(255) NOT NULL,
     noi_dung TEXT,
-    loai     VARCHAR(10)  DEFAULT 'A'
+    loai     VARCHAR(10)  NOT NULL DEFAULT 'A'
 );
 
 CREATE TABLE IF NOT EXISTS tasks (

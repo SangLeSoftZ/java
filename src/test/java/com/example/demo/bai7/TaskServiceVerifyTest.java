@@ -1,20 +1,28 @@
 package com.example.demo.bai7;
 
-import com.example.demo.exception_handling.dto.TaskDTO;
-import com.example.demo.exception_handling.entity.Task;
-import com.example.demo.exception_handling.repository.TaskRepository;
-import com.example.demo.exception_handling.service.impl.TaskServiceImpl;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import com.example.demo.dto.TaskRequest;
+import com.example.demo.entity.Task;
+import com.example.demo.repository.TaskRepository;
+import com.example.demo.service.impl.TaskServiceImpl;
 
 // Bài 7: Tập trung vào verify() — xác nhận mock được gọi đúng cách
 // verify() trả lời: method này gọi không? gọi mấy lần? tham số đúng không?
@@ -34,7 +42,7 @@ class TaskServiceVerifyTest {
     @Test
     @DisplayName("create() → verify existsByTieuDe('Task ABC') gọi đúng 1 lần")
     void create_VerifyExistsByTieuDeGoiDung1Lan() {
-        TaskDTO dto = new TaskDTO();
+        TaskRequest dto = new TaskRequest();
         dto.setTieuDe("Task ABC");
         dto.setMoTa("Mô tả");
 
@@ -92,7 +100,7 @@ class TaskServiceVerifyTest {
     @Test
     @DisplayName("create() tiêu đề trùng → verify save() không bao giờ được gọi")
     void create_TieuDeTrung_VerifySaveKhongDuocGoi() {
-        TaskDTO dto = new TaskDTO();
+        TaskRequest dto = new TaskRequest();
         dto.setTieuDe("Tiêu đề trùng");
 
         when(taskRepository.existsByTieuDe("Tiêu đề trùng")).thenReturn(true);
