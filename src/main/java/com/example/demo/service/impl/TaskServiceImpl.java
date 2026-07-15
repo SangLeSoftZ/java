@@ -6,8 +6,11 @@ import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.TaskRepository;
 import com.example.demo.service.TaskService;
+import com.example.demo.specification.TaskSpecification;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -66,5 +69,25 @@ public class TaskServiceImpl implements TaskService {
     public void delete(Long id) {
         getById(id);
         repository.deleteById(id);
+    }
+
+    // ── Bài 6: Specification API ──────────────────────────────────────
+    // Kết hợp 4 Specification bằng .and() — mỗi cái tự "biến mất"
+    // nếu không có giá trị (nhờ cb.conjunction())
+    // Kết quả: 1 method xử lý được tất cả 4 tình huống:
+    //   - Không tham số    → SELECT * FROM tasks
+    //   - Chỉ tuKhoa       → SELECT * WHERE tieu_de LIKE '%x%'
+    //   - Chỉ trangThai    → SELECT * WHERE trang_thai = 'X'
+    //   - Cả 2 + ngày      → SELECT * WHERE tieu_de LIKE AND trang_thai = AND created_at BETWEEN
+    @Override
+    public List<Task> timKiem(String tuKhoa, String trangThai,
+                               LocalDateTime tuNgay, LocalDateTime denNgay) {
+        Specification<Task> spec = Specification
+                .where(TaskSpecification.tieuDeChua(tuKhoa))
+                .and(TaskSpecification.trangThaiBang(trangThai))
+                .and(TaskSpecification.taoTuNgay(tuNgay))
+                .and(TaskSpecification.taoDenNgay(denNgay));
+
+        return repository.findAll(spec);
     }
 }

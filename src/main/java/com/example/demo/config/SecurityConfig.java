@@ -27,11 +27,14 @@ public class SecurityConfig {
                 // Các endpoint public — không cần token
                 .requestMatchers(
                     "/api/auth/**",       // login, register, refresh
+                    "/api/tasks/**",      // Task CRUD + search
+                    "/api/articles/**",   // BaiViet CRUD
+                    "/api/profile",       // xem profile
                     "/swagger-ui/**",     // Swagger UI
                     "/v3/api-docs/**",    // OpenAPI docs
                     "/h2-console/**"      // H2 Console (profile hoc)
                 ).permitAll()
-                // Tất cả còn lại cần token hợp lệ
+                // Chỉ /api/admin/** cần token + role kiểm tra bởi @PreAuthorize
                 .anyRequest().authenticated()
             )
             // REST API dùng JWT — không cần session

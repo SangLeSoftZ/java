@@ -1,18 +1,20 @@
 package com.example.demo.config;
 
-import com.example.demo.util.JwtUtil;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-import java.util.List;
+import com.example.demo.util.JwtUtil;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Tuần 2 — Bài 6: JWT Auth Filter
@@ -54,9 +56,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Chỉ cho phép accessToken — không cho refreshToken truy cập API
+        // Chỉ chặn refreshToken — accessToken và token tuần 1 (không có type) đều được phép
         String type = jwtUtil.layClaims(token).get("type", String.class);
-        if (!"access".equals(type)) {
+        if ("refresh".equals(type)) {
+            // refreshToken không được dùng để truy cập API thông thường
             filterChain.doFilter(request, response);
             return;
         }
