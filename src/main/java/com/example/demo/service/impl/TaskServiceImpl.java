@@ -1,5 +1,13 @@
 package com.example.demo.service.impl;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
 import com.example.demo.dto.TaskRequest;
 import com.example.demo.entity.Task;
 import com.example.demo.exception.BusinessException;
@@ -7,11 +15,6 @@ import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.TaskRepository;
 import com.example.demo.service.TaskService;
 import com.example.demo.specification.TaskSpecification;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 public class TaskServiceImpl implements TaskService {
@@ -22,19 +25,34 @@ public class TaskServiceImpl implements TaskService {
         this.repository = repository;
     }
 
+    // ── Bài 5: @Cacheable ─────────────────────────────────────────────
+    // Lần đầu: chạy method thật, lưu kết quả vào cache "tasks"
+    // Lần sau: KHÔNG chạy method, trả thẳng từ cache — không có SQL nào
+    // Quan sát log: dòng "=== [DB] getAll" chỉ in đúng 1 lần dù gọi nhiều lần
     @Override
+    @Cacheable("tasks")
     public List<Task> getAll() {
+        System.out.println("=== [DB] getAll — đang truy vấn database...");
         return repository.findAll();
     }
 
+    // key="#id": mỗi id có 1 ô cache riêng
+    // getById(1) và getById(2) là 2 ô nhớ khác nhau, không lẫn lộn
     @Override
+    @Cacheable(value = "taskById", key = "#id")
     public Task getById(Long id) {
+        System.out.println("=== [DB] getById(" + id + ") — đang truy vấn database...");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Task", id));
     }
 
+    // ── Bài 6: @CacheEvict ────────────────────────────────────────────
+    // Tạo task mới → xóa cache "tasks" để lần sau lấy lại data mới nhất
+    // allEntries = true: xóa TẤT CẢ ô nhớ trong cache đó
     @Override
+    @CacheEvict(value = "tasks", allEntries = true)
     public Task create(TaskRequest dto) {
+        System.out.println("=== [DB] create — xóa cache 'tasks'");
         if (repository.existsByTieuDe(dto.getTieuDe())) {
             throw new BusinessException("tieuDe", dto.getTieuDe(),
                     "Task với tiêu đề '" + dto.getTieuDe() + "' đã tồn tại");
@@ -47,9 +65,13 @@ public class TaskServiceImpl implements TaskService {
         return repository.save(task);
     }
 
+    // Xóa cả 2 cache: list + item cụ thể
     @Override
+    @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
     public Task update(Long id, TaskRequest dto) {
-        Task task = getById(id);
+        System.out.println("=== [DB] update(" + id + ") — xóa cache 'tasks' + 'taskById'");
+        Task task = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task", id));
 
         boolean tieuDeThayDoi = !task.getTieuDe().equals(dto.getTieuDe());
         if (tieuDeThayDoi && repository.existsByTieuDe(dto.getTieuDe())) {
@@ -66,19 +88,15 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
     public void delete(Long id) {
-        getById(id);
+        System.out.println("=== [DB] delete(" + id + ") — xóa cache 'tasks' + 'taskById'");
+        repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task", id));
         repository.deleteById(id);
     }
 
-    // ── Bài 6: Specification API ──────────────────────────────────────
-    // Kết hợp 4 Specification bằng .and() — mỗi cái tự "biến mất"
-    // nếu không có giá trị (nhờ cb.conjunction())
-    // Kết quả: 1 method xử lý được tất cả 4 tình huống:
-    //   - Không tham số    → SELECT * FROM tasks
-    //   - Chỉ tuKhoa       → SELECT * WHERE tieu_de LIKE '%x%'
-    //   - Chỉ trangThai    → SELECT * WHERE trang_thai = 'X'
-    //   - Cả 2 + ngày      → SELECT * WHERE tieu_de LIKE AND trang_thai = AND created_at BETWEEN
+    // Specification — không cache vì kết quả thay đổi theo filter
     @Override
     public List<Task> timKiem(String tuKhoa, String trangThai,
                                LocalDateTime tuNgay, LocalDateTime denNgay) {

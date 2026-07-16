@@ -1,5 +1,7 @@
 package com.example.demo.config;
 
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -48,5 +50,12 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // Tuần 2 — Bài 5: Spring Boot 4 không tự tạo CacheManager
+    // Phải khai báo thủ công — ConcurrentMapCacheManager lưu trong RAM, không cần Redis
+    @Bean
+    public CacheManager cacheManager() {
+        return new ConcurrentMapCacheManager("tasks", "taskById");
     }
 }

@@ -26,3 +26,13 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 
 -- Seed được xử lý bởi DataInitializer.java (profile hoc)
+
+-- Seed tasks giống MariaDB
+MERGE INTO tasks (tieu_de, mo_ta, trang_thai, created_at) KEY (tieu_de)
+VALUES ('Học Spring Boot', 'Học các annotation cơ bản', 'DANG_LAM', '2026-07-10 08:38:05');
+
+MERGE INTO tasks (tieu_de, mo_ta, trang_thai, created_at) KEY (tieu_de)
+VALUES ('Làm bài tập JWT', 'Viết API login và profile', 'HOAN_THANH', '2026-07-10 08:38:05');
+
+MERGE INTO tasks (tieu_de, mo_ta, trang_thai, created_at) KEY (tieu_de)
+VALUES ('Tìm hiểu JPA', 'Entity, Repository, Service', 'CHUA_LAM', '2026-07-10 08:38:05');
