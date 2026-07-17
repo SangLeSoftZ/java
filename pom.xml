@@ -61,6 +61,12 @@
 			<artifactId>h2</artifactId>
 		</dependency>
 
+		<!-- Flyway — quản lý migration DB có version (profile hoc) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+
 		<!-- Spring Security: dùng để config H2 Console (profile hoc) + BCrypt -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

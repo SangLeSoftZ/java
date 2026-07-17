@@ -5,11 +5,13 @@ import java.util.List;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.dto.TaskRequest;
 import com.example.demo.entity.Task;
+import com.example.demo.event.TaskCreatedEvent;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.TaskRepository;
@@ -19,10 +21,13 @@ import com.example.demo.specification.TaskSpecification;
 @Service
 public class TaskServiceImpl implements TaskService {
 
-    private final TaskRepository repository;
+    private final TaskRepository           repository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public TaskServiceImpl(TaskRepository repository) {
-        this.repository = repository;
+    public TaskServiceImpl(TaskRepository repository,
+                           ApplicationEventPublisher eventPublisher) {
+        this.repository     = repository;
+        this.eventPublisher = eventPublisher;
     }
 
     // ── Bài 5: @Cacheable ─────────────────────────────────────────────
@@ -62,7 +67,13 @@ public class TaskServiceImpl implements TaskService {
         if (dto.getTrangThai() != null && !dto.getTrangThai().isBlank()) {
             task.setTrangThai(dto.getTrangThai());
         }
-        return repository.save(task);
+        task = repository.save(task);
+
+        // Tuần 2 — Bài 5: publish event SAU KHI lưu DB thành công
+        // TaskService chỉ "phát tín hiệu" — không biết ai đang lắng nghe
+        eventPublisher.publishEvent(new TaskCreatedEvent(task));
+
+        return task;
     }
 
     // Xóa cả 2 cache: list + item cụ thể
