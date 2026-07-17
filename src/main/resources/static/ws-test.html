@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket Test — STOMP</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1e1e1e; color: #d4d4d4; }
+        h2 { color: #4ec9b0; }
+        button { padding: 8px 16px; margin: 4px; cursor: pointer; border: none; border-radius: 4px; }
+        #btnConnect    { background: #4ec9b0; color: #000; }
+        #btnDisconnect { background: #f44747; color: #fff; }
+        #btnCreate     { background: #569cd6; color: #fff; }
+        #log { background: #252526; border: 1px solid #333; padding: 12px;
+               height: 300px; overflow-y: auto; margin-top: 12px; border-radius: 4px; }
+        .msg-recv  { color: #4ec9b0; }
+        .msg-info  { color: #dcdcaa; }
+        .msg-error { color: #f44747; }
+    </style>
+</head>
+<body>
+
+<h2>WebSocket STOMP Test — /topic/tasks</h2>
+
+<div>
+    <button id="btnConnect"    onclick="connect()">Kết nối WebSocket</button>
+    <button id="btnDisconnect" onclick="disconnect()">Ngắt kết nối</button>
+</div>
+
+<div style="margin-top:12px">
+    <input id="tieuDe" type="text" placeholder="Tiêu đề task mới..."
+           style="padding:8px; width:300px; background:#333; color:#fff; border:1px solid #555; border-radius:4px">
+    <button id="btnCreate" onclick="taoTask()">Tạo Task (REST)</button>
+</div>
+
+<div id="log"><span class="msg-info">Chưa kết nối...</span></div>
+
+<script>
+    var stompClient = null;
+    var log = document.getElementById('log');
+
+    function ghiLog(msg, cls) {
+        var div = document.createElement('div');
+        div.className = cls || 'msg-info';
+        div.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function connect() {
+        var socket = new SockJS('http://localhost:9090/ws-sockjs');
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null;
+
+        stompClient.connect({}, function(frame) {
+            ghiLog('Đã kết nối WebSocket', 'msg-info');
+
+            stompClient.subscribe('/topic/tasks', function(message) {
+                var task = JSON.parse(message.body);
+                ghiLog('Nhận Task mới: id=' + task.id
+                    + ' | tiêu đề=' + task.tieuDe
+                    + ' | trạng thái=' + task.trangThai, 'msg-recv');
+            });
+
+            ghiLog('Đang lắng nghe /topic/tasks...', 'msg-info');
+        }, function(error) {
+            ghiLog('Lỗi kết nối: ' + error, 'msg-error');
+        });
+    }
+
+    function disconnect() {
+        if (stompClient) {
+            stompClient.disconnect();
+            ghiLog('Đã ngắt kết nối', 'msg-info');
+        }
+    }
+
+    function taoTask() {
+        var tieuDe = document.getElementById('tieuDe').value.trim();
+        if (!tieuDe) { ghiLog('Nhập tiêu đề task!', 'msg-error'); return; }
+
+        ghiLog('Gửi REST POST /api/tasks: ' + tieuDe, 'msg-info');
+
+        fetch('http://localhost:9090/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tieuDe: tieuDe, moTa: 'Test WebSocket' })
+        })
+        .then(r => r.json())
+        .then(data => ghiLog('REST 201: Task id=' + data.id + ' đã tạo', 'msg-info'))
+        .catch(e => ghiLog('REST lỗi: ' + e, 'msg-error'));
+    }
+</script>
+
+</body>
+</html>
