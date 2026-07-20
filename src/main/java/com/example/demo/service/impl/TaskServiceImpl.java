@@ -6,8 +6,11 @@ import java.util.List;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.demo.dto.TaskRequest;
 import com.example.demo.entity.Task;
@@ -76,26 +79,37 @@ public class TaskServiceImpl implements TaskService {
         return task;
     }
 
+    // ── Bài 9: Optimistic Locking ─────────────────────────────────────
     // Xóa cả 2 cache: list + item cụ thể
     @Override
     @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
     public Task update(Long id, TaskRequest dto) {
         System.out.println("=== [DB] update(" + id + ") — xóa cache 'tasks' + 'taskById'");
-        Task task = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Task", id));
+        try {
+            Task task = repository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Task", id));
 
-        boolean tieuDeThayDoi = !task.getTieuDe().equals(dto.getTieuDe());
-        if (tieuDeThayDoi && repository.existsByTieuDe(dto.getTieuDe())) {
-            throw new BusinessException("tieuDe", dto.getTieuDe(),
-                    "Task với tiêu đề '" + dto.getTieuDe() + "' đã tồn tại");
-        }
+            boolean tieuDeThayDoi = !task.getTieuDe().equals(dto.getTieuDe());
+            if (tieuDeThayDoi && repository.existsByTieuDe(dto.getTieuDe())) {
+                throw new BusinessException("tieuDe", dto.getTieuDe(),
+                        "Task với tiêu đề '" + dto.getTieuDe() + "' đã tồn tại");
+            }
 
-        task.setTieuDe(dto.getTieuDe());
-        task.setMoTa(dto.getMoTa());
-        if (dto.getTrangThai() != null && !dto.getTrangThai().isBlank()) {
-            task.setTrangThai(dto.getTrangThai());
+            task.setTieuDe(dto.getTieuDe());
+            task.setMoTa(dto.getMoTa());
+            if (dto.getTrangThai() != null && !dto.getTrangThai().isBlank()) {
+                task.setTrangThai(dto.getTrangThai());
+            }
+            return repository.save(task);
+
+        } catch (OptimisticLockingFailureException e) {
+            // Xảy ra khi 2 người cùng sửa 1 Task — người sửa sau thua
+            // Hibernate phát hiện phienBan trong DB đã thay đổi → ném exception
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Task đã bị người khác cập nhật. Vui lòng tải lại và thử lại."
+            );
         }
-        return repository.save(task);
     }
 
     @Override

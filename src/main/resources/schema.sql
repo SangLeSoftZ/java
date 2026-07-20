@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS tasks (
     tieu_de    VARCHAR(255) NOT NULL UNIQUE,
     mo_ta      TEXT,
     trang_thai VARCHAR(50)  NOT NULL DEFAULT 'CHUA_LAM',
-    created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,  -- Bài 8: JPA Auditing ngaySua
+    phien_ban  INT          NOT NULL DEFAULT 0           -- Bài 9: Optimistic Locking
 );
 
 -- Seed được xử lý bởi DataInitializer.java (profile hoc)
