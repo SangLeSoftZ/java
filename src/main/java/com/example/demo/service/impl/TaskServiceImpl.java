@@ -1,37 +1,66 @@
 package com.example.demo.service.impl;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
 import com.example.demo.dto.TaskRequest;
 import com.example.demo.entity.Task;
+import com.example.demo.event.TaskCreatedEvent;
 import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.TaskRepository;
 import com.example.demo.service.TaskService;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
+import com.example.demo.specification.TaskSpecification;
 
 @Service
 public class TaskServiceImpl implements TaskService {
 
-    private final TaskRepository repository;
+    private final TaskRepository           repository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public TaskServiceImpl(TaskRepository repository) {
-        this.repository = repository;
+    public TaskServiceImpl(TaskRepository repository,
+                           ApplicationEventPublisher eventPublisher) {
+        this.repository     = repository;
+        this.eventPublisher = eventPublisher;
     }
 
+    // ── Bài 5: @Cacheable ─────────────────────────────────────────────
+    // Lần đầu: chạy method thật, lưu kết quả vào cache "tasks"
+    // Lần sau: KHÔNG chạy method, trả thẳng từ cache — không có SQL nào
+    // Quan sát log: dòng "=== [DB] getAll" chỉ in đúng 1 lần dù gọi nhiều lần
     @Override
+    @Cacheable("tasks")
     public List<Task> getAll() {
+        System.out.println("=== [DB] getAll — đang truy vấn database...");
         return repository.findAll();
     }
 
+    // key="#id": mỗi id có 1 ô cache riêng
+    // getById(1) và getById(2) là 2 ô nhớ khác nhau, không lẫn lộn
     @Override
+    @Cacheable(value = "taskById", key = "#id")
     public Task getById(Long id) {
+        System.out.println("=== [DB] getById(" + id + ") — đang truy vấn database...");
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Task", id));
     }
 
+    // ── Bài 6: @CacheEvict ────────────────────────────────────────────
+    // Tạo task mới → xóa cache "tasks" để lần sau lấy lại data mới nhất
+    // allEntries = true: xóa TẤT CẢ ô nhớ trong cache đó
     @Override
+    @CacheEvict(value = "tasks", allEntries = true)
     public Task create(TaskRequest dto) {
+        System.out.println("=== [DB] create — xóa cache 'tasks'");
         if (repository.existsByTieuDe(dto.getTieuDe())) {
             throw new BusinessException("tieuDe", dto.getTieuDe(),
                     "Task với tiêu đề '" + dto.getTieuDe() + "' đã tồn tại");
@@ -41,30 +70,67 @@ public class TaskServiceImpl implements TaskService {
         if (dto.getTrangThai() != null && !dto.getTrangThai().isBlank()) {
             task.setTrangThai(dto.getTrangThai());
         }
-        return repository.save(task);
+        task = repository.save(task);
+
+        // Tuần 2 — Bài 5: publish event SAU KHI lưu DB thành công
+        // TaskService chỉ "phát tín hiệu" — không biết ai đang lắng nghe
+        eventPublisher.publishEvent(new TaskCreatedEvent(task));
+
+        return task;
     }
 
+    // ── Bài 9: Optimistic Locking ─────────────────────────────────────
+    // Xóa cả 2 cache: list + item cụ thể
     @Override
+    @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
     public Task update(Long id, TaskRequest dto) {
-        Task task = getById(id);
+        System.out.println("=== [DB] update(" + id + ") — xóa cache 'tasks' + 'taskById'");
+        try {
+            Task task = repository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Task", id));
 
-        boolean tieuDeThayDoi = !task.getTieuDe().equals(dto.getTieuDe());
-        if (tieuDeThayDoi && repository.existsByTieuDe(dto.getTieuDe())) {
-            throw new BusinessException("tieuDe", dto.getTieuDe(),
-                    "Task với tiêu đề '" + dto.getTieuDe() + "' đã tồn tại");
-        }
+            boolean tieuDeThayDoi = !task.getTieuDe().equals(dto.getTieuDe());
+            if (tieuDeThayDoi && repository.existsByTieuDe(dto.getTieuDe())) {
+                throw new BusinessException("tieuDe", dto.getTieuDe(),
+                        "Task với tiêu đề '" + dto.getTieuDe() + "' đã tồn tại");
+            }
 
-        task.setTieuDe(dto.getTieuDe());
-        task.setMoTa(dto.getMoTa());
-        if (dto.getTrangThai() != null && !dto.getTrangThai().isBlank()) {
-            task.setTrangThai(dto.getTrangThai());
+            task.setTieuDe(dto.getTieuDe());
+            task.setMoTa(dto.getMoTa());
+            if (dto.getTrangThai() != null && !dto.getTrangThai().isBlank()) {
+                task.setTrangThai(dto.getTrangThai());
+            }
+            return repository.save(task);
+
+        } catch (OptimisticLockingFailureException e) {
+            // Xảy ra khi 2 người cùng sửa 1 Task — người sửa sau thua
+            // Hibernate phát hiện phienBan trong DB đã thay đổi → ném exception
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Task đã bị người khác cập nhật. Vui lòng tải lại và thử lại."
+            );
         }
-        return repository.save(task);
     }
 
     @Override
+    @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
     public void delete(Long id) {
-        getById(id);
+        System.out.println("=== [DB] delete(" + id + ") — xóa cache 'tasks' + 'taskById'");
+        repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Task", id));
         repository.deleteById(id);
+    }
+
+    // Specification — không cache vì kết quả thay đổi theo filter
+    @Override
+    public List<Task> timKiem(String tuKhoa, String trangThai,
+                               LocalDateTime tuNgay, LocalDateTime denNgay) {
+        Specification<Task> spec = Specification
+                .where(TaskSpecification.tieuDeChua(tuKhoa))
+                .and(TaskSpecification.trangThaiBang(trangThai))
+                .and(TaskSpecification.taoTuNgay(tuNgay))
+                .and(TaskSpecification.taoDenNgay(denNgay));
+
+        return repository.findAll(spec);
     }
 }

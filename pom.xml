@@ -61,6 +61,24 @@
 			<artifactId>h2</artifactId>
 		</dependency>
 
+		<!-- Flyway — quản lý migration DB có version (profile hoc) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+
+		<!-- WebSocket + STOMP — real-time push notification -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-websocket</artifactId>
+		</dependency>
+
+		<!-- GraphQL — client tự chọn field cần lấy -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-graphql</artifactId>
+		</dependency>
+
 		<!-- Spring Security: dùng để config H2 Console (profile hoc) + BCrypt -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

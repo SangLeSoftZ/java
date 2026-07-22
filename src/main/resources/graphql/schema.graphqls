@@ -1,0 +1,35 @@
+# Tuần 3 — Bài 5: GraphQL Schema
+#
+# "Hợp đồng" mô tả dữ liệu client được phép hỏi.
+# Dấu ! = không được null. Không có ! = có thể null.
+
+type Task {
+    id: ID!
+    tieuDe: String!
+    moTa: String
+    trangThai: String!
+    createdAt: String
+    updatedAt: String
+    phienBan: Int
+}
+
+# Bài 7: type thống kê tổng hợp
+type ThongKe {
+    tongSoTask: Int!
+    soTaskHoanThanh: Int!
+    soTaskChuaLam: Int!
+    soTaskDangLam: Int!
+}
+
+# type Query = khai báo danh sách câu hỏi client được phép gửi lên
+# Tương đương khai báo các @GetMapping trong REST
+type Query {
+    # Lấy tất cả task — client tự chọn field cần lấy
+    tatCaTasks: [Task!]!
+
+    # Lấy task theo ID
+    taskTheoId(id: ID!): Task
+
+    # Bài 7: lấy thống kê
+    thongKeTask: ThongKe!
+}

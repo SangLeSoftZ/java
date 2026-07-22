@@ -1,17 +1,21 @@
 package com.example.demo.config;
 
+import java.util.List;
+
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import com.example.demo.entity.Task;
 import com.example.demo.entity.User;
+import com.example.demo.repository.TaskRepository;
 import com.example.demo.repository.UserRepository;
 
 /**
  * Chỉ chạy khi profile "hoc".
- * Tự hash password rồi insert vào H2 — đảm bảo BCrypt luôn đúng.
+ * Seed users (BCrypt) + gán nguoiTao cho tasks (demo N+1).
  */
 @Configuration
 @Profile("hoc")
@@ -20,8 +24,10 @@ public class DataInitializer {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     @Bean
-    public ApplicationRunner seedUsers(UserRepository userRepository) {
+    public ApplicationRunner seedData(UserRepository userRepository,
+                                      TaskRepository taskRepository) {
         return args -> {
+            // ── Seed users ────────────────────────────────────────────
             if (userRepository.count() == 0) {
                 String hash = encoder.encode("123456");
 
@@ -39,6 +45,22 @@ public class DataInitializer {
 
                 System.out.println("=== DataInitializer: Đã seed 3 user mẫu ===");
             }
+
+            // ── Gán nguoiTao cho tasks (demo N+1) ────────────────────
+            // Sau khi users đã có, gán admin làm người tạo cho tất cả tasks
+            userRepository.findByUsername("admin").ifPresent(admin -> {
+                List<Task> tasks = taskRepository.findAll();
+                tasks.stream()
+                     .filter(t -> t.getNguoiTao() == null)
+                     .forEach(t -> {
+                         t.setNguoiTao(admin);
+                         taskRepository.save(t);
+                     });
+                if (!tasks.isEmpty()) {
+                    System.out.println("=== DataInitializer: Đã gán nguoiTao=admin cho "
+                            + tasks.size() + " tasks ===");
+                }
+            });
         };
     }
 }
