@@ -73,6 +73,12 @@
 			<artifactId>spring-boot-starter-websocket</artifactId>
 		</dependency>
 
+		<!-- GraphQL — client tự chọn field cần lấy -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-graphql</artifactId>
+		</dependency>
+
 		<!-- Spring Security: dùng để config H2 Console (profile hoc) + BCrypt -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
