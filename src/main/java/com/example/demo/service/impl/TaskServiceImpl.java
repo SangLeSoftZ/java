@@ -19,18 +19,22 @@ import com.example.demo.exception.BusinessException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.TaskRepository;
 import com.example.demo.service.TaskService;
+import com.example.demo.service.ThongBaoService;
 import com.example.demo.specification.TaskSpecification;
 
 @Service
 public class TaskServiceImpl implements TaskService {
 
-    private final TaskRepository           repository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final TaskRepository            repository;
+    private final ApplicationEventPublisher  eventPublisher;
+    private final ThongBaoService            thongBaoService; // Tuần 3 — Bài 7
 
     public TaskServiceImpl(TaskRepository repository,
-                           ApplicationEventPublisher eventPublisher) {
-        this.repository     = repository;
-        this.eventPublisher = eventPublisher;
+                           ApplicationEventPublisher eventPublisher,
+                           ThongBaoService thongBaoService) {
+        this.repository      = repository;
+        this.eventPublisher  = eventPublisher;
+        this.thongBaoService = thongBaoService;
     }
 
     // ── Bài 5: @Cacheable ─────────────────────────────────────────────
@@ -72,9 +76,12 @@ public class TaskServiceImpl implements TaskService {
         }
         task = repository.save(task);
 
-        // Tuần 2 — Bài 5: publish event SAU KHI lưu DB thành công
-        // TaskService chỉ "phát tín hiệu" — không biết ai đang lắng nghe
+        // Tuần 2: publish event (WebSocket, Email listener...)
         eventPublisher.publishEvent(new TaskCreatedEvent(task));
+
+        // Tuần 3 — Bài 7: gọi @Async từ class khác — response trả về ngay,
+        // thongBaoService.guiThongBaoTaoTask() chạy ngầm trên thread riêng
+        thongBaoService.guiThongBaoTaoTask(task);
 
         return task;
     }
