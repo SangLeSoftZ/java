@@ -62,7 +62,12 @@ public class Task {
     //   → Chỉ còn 1 câu SQL duy nhất (JOIN FETCH)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "nguoi_tao_id")
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private User nguoiTao;
+
+    // ── File Upload ───────────────────────────────────────────────────
+    @Column(name = "duong_dan_file")
+    private String duongDanFile; // VD: /uploads/tasks/uuid.jpg
 
     public Task() {}
 
@@ -90,4 +95,7 @@ public class Task {
 
     public User          getNguoiTao()    { return nguoiTao; }
     public void          setNguoiTao(User u) { this.nguoiTao = u; }
+
+    public String        getDuongDanFile()  { return duongDanFile; }
+    public void          setDuongDanFile(String d) { this.duongDanFile = d; }
 }

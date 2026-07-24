@@ -85,8 +85,13 @@ public class GlobalExceptionHandler {
             throw ex;
         }
 
+        // In ra console để debug — thấy root cause thực sự
+        ex.printStackTrace();
+        System.err.println("=== 500 tại " + request.getRequestURI()
+                + " — " + ex.getClass().getName() + ": " + ex.getMessage());
+
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ApiError(500, "Internal Server Error",
-                        "Đã xảy ra lỗi hệ thống", request.getRequestURI()));
+                        ex.getMessage(), request.getRequestURI()));
     }
 }

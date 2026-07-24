@@ -37,6 +37,6 @@ public class SecurityConfig {
 
     @Bean
     public CacheManager cacheManager() {
-        return new ConcurrentMapCacheManager("tasks", "taskById");
+        return new ConcurrentMapCacheManager("tasks");
     }
 }

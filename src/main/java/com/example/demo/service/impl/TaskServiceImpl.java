@@ -42,7 +42,7 @@ public class TaskServiceImpl implements TaskService {
     // Lần sau: KHÔNG chạy method, trả thẳng từ cache — không có SQL nào
     // Quan sát log: dòng "=== [DB] getAll" chỉ in đúng 1 lần dù gọi nhiều lần
     @Override
-    @Cacheable("tasks")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<Task> getAll() {
         System.out.println("=== [DB] getAll — đang truy vấn database...");
         return repository.findAll();
@@ -51,7 +51,7 @@ public class TaskServiceImpl implements TaskService {
     // key="#id": mỗi id có 1 ô cache riêng
     // getById(1) và getById(2) là 2 ô nhớ khác nhau, không lẫn lộn
     @Override
-    @Cacheable(value = "taskById", key = "#id")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Task getById(Long id) {
         System.out.println("=== [DB] getById(" + id + ") — đang truy vấn database...");
         return repository.findById(id)
@@ -89,7 +89,7 @@ public class TaskServiceImpl implements TaskService {
     // ── Bài 9: Optimistic Locking ─────────────────────────────────────
     // Xóa cả 2 cache: list + item cụ thể
     @Override
-    @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
+    @CacheEvict(value = "tasks", allEntries = true)
     public Task update(Long id, TaskRequest dto) {
         System.out.println("=== [DB] update(" + id + ") — xóa cache 'tasks' + 'taskById'");
         try {
@@ -120,7 +120,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    @CacheEvict(value = {"tasks", "taskById"}, allEntries = true)
+    @CacheEvict(value = "tasks", allEntries = true)
     public void delete(Long id) {
         System.out.println("=== [DB] delete(" + id + ") — xóa cache 'tasks' + 'taskById'");
         repository.findById(id)
