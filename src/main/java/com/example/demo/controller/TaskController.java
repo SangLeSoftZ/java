@@ -1,7 +1,14 @@
 package com.example.demo.controller;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -14,7 +21,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.TaskRequest;
 import com.example.demo.entity.Task;
@@ -121,5 +130,58 @@ public class TaskController {
             LocalDateTime denNgay) {
 
         return ResponseEntity.ok(service.timKiem(tuKhoa, trangThai, tuNgay, denNgay));
+    }
+
+    // ── Tuan 3 Ngay 9 Chieu: Nhan file upload tu Flutter (multipart/form-data) ──
+    // POST /api/tasks/upload
+    // FormData: taskId (text) + file (binary)
+    // Tra ve: { "duongDanFile": "/uploads/uuid_tenfile.jpg" }
+    @Operation(summary = "Upload file dinh kem cho Task")
+    @PostMapping(value = "/upload", consumes = "multipart/form-data")
+    public ResponseEntity<Map<String, String>> uploadFile(
+            @RequestParam("taskId") Long taskId,
+            @RequestPart("file") MultipartFile file) throws IOException {
+
+        // Kiem tra file co ton tai khong
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "File trong rong"));
+        }
+
+        // Kiem tra kich thuoc: gioi han 10MB
+        long maxSize = 10 * 1024 * 1024; // 10 MB
+        if (file.getSize() > maxSize) {
+            return ResponseEntity.status(413)
+                    .body(Map.of("error", "File qua lon, toi da 10MB"));
+        }
+
+        // Kiem tra dinh dang: chi chap nhan anh + PDF
+        String contentType = file.getContentType();
+        if (contentType == null || (!contentType.startsWith("image/") && !contentType.equals("application/pdf"))) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Chi chap nhan anh (jpg/png) hoac PDF"));
+        }
+
+        // Tao thu muc luu file neu chua co
+        Path uploadDir = Paths.get("uploads");
+        Files.createDirectories(uploadDir);
+
+        // Tao ten file doc nhat: uuid_tenfilegoc.jpg
+        String tenFileGoc = file.getOriginalFilename() != null
+                ? file.getOriginalFilename() : "file";
+        String tenFileLuu = UUID.randomUUID().toString() + "_" + tenFileGoc;
+        Path duongDanLuu = uploadDir.resolve(tenFileLuu);
+
+        // Luu file vao dia
+        Files.copy(file.getInputStream(), duongDanLuu, StandardCopyOption.REPLACE_EXISTING);
+
+        // Tra ve duong dan de Flutter luu vao Task
+        String duongDanFile = "/uploads/" + tenFileLuu;
+        return ResponseEntity.ok(Map.of(
+                "duongDanFile", duongDanFile,
+                "taskId", taskId.toString(),
+                "tenFile", tenFileGoc,
+                "kichThuoc", String.valueOf(file.getSize())
+        ));
     }
 }
