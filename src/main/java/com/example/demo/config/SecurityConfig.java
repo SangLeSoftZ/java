@@ -25,11 +25,15 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()  // permit all — JWT check thủ công trong controller
+                .anyRequest().permitAll()
             )
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.disable())
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+            // OAuth2 Login — Spring tự xử lý redirect sang Google và callback
+            .oauth2Login(oauth2 -> oauth2
+                .defaultSuccessUrl("/api/oauth2/token", false)
+            )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -37,6 +41,6 @@ public class SecurityConfig {
 
     @Bean
     public CacheManager cacheManager() {
-        return new ConcurrentMapCacheManager("tasks", "taskById");
+        return new ConcurrentMapCacheManager("tasks");
     }
 }

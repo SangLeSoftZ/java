@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     phien_ban    INT          NOT NULL DEFAULT 0,
-    nguoi_tao_id BIGINT,                                   -- N+1 Demo: FK tới users
+    nguoi_tao_id BIGINT,
+    duong_dan_file VARCHAR(500),                           -- File Upload: đường dẫn file đính kèm
     FOREIGN KEY (nguoi_tao_id) REFERENCES users(id)
 );
 
